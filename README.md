@@ -23,7 +23,7 @@ Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Rel
 ## Connect
 
 The plugin registers the `htp` MCP server
-(`https://htp-api-kerry-hatcher.fly.dev/mcp/secured`). Run `/mcp`, select
+(`https://htp-api.hatchtech.dev/mcp/secured`). Run `/mcp`, select
 `plugin:htp:htp`, and complete the browser OAuth sign-in. No credentials are
 stored in the plugin.
 

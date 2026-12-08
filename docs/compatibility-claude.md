@@ -26,7 +26,7 @@ Anthropic's directory and are tracked as open listing gaps.
 The plugin declares one remote MCP server, `htp`, in `plugins/htp/.mcp.json`:
 
 ```json
-{ "mcpServers": { "htp": { "type": "http", "url": "https://htp-api-kerry-hatcher.fly.dev/mcp/secured" } } }
+{ "mcpServers": { "htp": { "type": "http", "url": "https://htp-api.hatchtech.dev/mcp/secured" } } }
 ```
 
 - Use `http`. Claude Code documents HTTP as the recommended transport for remote servers.
