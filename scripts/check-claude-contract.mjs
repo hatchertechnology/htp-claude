@@ -74,7 +74,7 @@ if (marketplace && manifest) {
   const engine = manifest.engines && manifest.engines['claude-code'];
   if (engine !== `>=${MIN_CLAUDE_CODE}`) fail(`plugin.json engines.claude-code must be ">=${MIN_CLAUDE_CODE}", found ${JSON.stringify(engine)}`);
   if (manifest.minClaudeCodeVersion !== undefined) fail('plugin.json must not use the unknown field minClaudeCodeVersion; the host ignores it');
-  if (manifest.version !== '1.3.0') fail(`plugin.json version must be 1.3.0 for this release, found ${manifest.version}`);
+  if (manifest.version !== '1.3.1') fail(`plugin.json version must be 1.3.1 for this release, found ${manifest.version}`);
   if (manifest.skills !== undefined) notes.push('plugin.json sets "skills"; default scan adds to it');
 }
 

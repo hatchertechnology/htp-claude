@@ -21,11 +21,11 @@ function check(mutate) {
   return spawnSync(process.execPath, [join(cwd, 'scripts/check-claude-contract.mjs')], { cwd, encoding: 'utf8', timeout: 60000 });
 }
 
-test('release package is 1.3.0 in both manifests and declares the minimum host version', () => {
+test('release package is 1.3.1 in both manifests and declares the minimum host version', () => {
   const manifest = readJson(join(root, manifestPath));
   const market = readJson(join(root, marketPath));
-  assert.equal(manifest.version, '1.3.0');
-  assert.equal(market.plugins[0].version, '1.3.0');
+  assert.equal(manifest.version, '1.3.1');
+  assert.equal(market.plugins[0].version, '1.3.1');
   assert.deepEqual(manifest.engines, { 'claude-code': '>=2.1.331' });
   assert.equal(manifest.minClaudeCodeVersion, undefined, 'the host ignores minClaudeCodeVersion');
 });
@@ -37,7 +37,7 @@ test('the contract checker passes on the release tree', () => {
 
 for (const [name, mutate] of [
   ['marketplace version drift', (d) => { const p = join(d, marketPath); const j = readJson(p); j.plugins[0].version = '1.2.2'; writeFileSync(p, JSON.stringify(j)); }],
-  ['plugin version not 1.3.0', (d) => {
+  ['plugin version not 1.3.1', (d) => {
     for (const p of [manifestPath, marketPath]) {
       const f = join(d, p); const j = readJson(f);
       if (j.plugins) j.plugins[0].version = '1.2.2'; else j.version = '1.2.2';

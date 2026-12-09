@@ -2,6 +2,7 @@
 // Rehearses the Claude release lifecycle in DISPOSABLE homes against a LOCAL smart-Git mirror:
 //   install v1.1.0 -> upgrade to the target -> roll back to v1.1.0 (tag and exact commit),
 //   install v1.2.2 -> upgrade to the target -> roll back to v1.2.2,
+//   install v1.3.0 -> upgrade to the target -> roll back to v1.3.0,
 //   and an engines-floor negative (a mirror-only commit whose engines floor is above the host).
 //
 // It never touches the owner's ~/.claude, never contacts GitHub, creates no tags in the real
@@ -9,7 +10,9 @@
 // and starts no model session. It deletes nothing: the --root directory must not exist yet.
 //
 // usage: node scripts/rehearse-release-claude.mjs --root <new dir> --target <sha> \
-//          [--v110 0c0fba9414109ed3991d5bfdbaf71195e0eee621] [--v122 6f4dd3232bb4218f12cb6bf2fe1a8f2bfe3f0a5f] [--log file]
+//          [--v110 0c0fba9414109ed3991d5bfdbaf71195e0eee621] [--v122 6f4dd3232bb4218f12cb6bf2fe1a8f2bfe3f0a5f]
+//          [--v130 b50dce6713b25196beff385ec23837ad6d6e2653] [--log file]
+// The target's version is read from its plugin manifest; the mirror tags it v<version>.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -61,8 +64,9 @@ const rootArg = opt('--root');
 const target = opt('--target');
 const V110 = opt('--v110', '0c0fba9414109ed3991d5bfdbaf71195e0eee621');
 const V122 = opt('--v122', '6f4dd3232bb4218f12cb6bf2fe1a8f2bfe3f0a5f');
+const V130 = opt('--v130', 'b50dce6713b25196beff385ec23837ad6d6e2653');
 const logFile = opt('--log');
-assert.ok(rootArg && target, 'usage: --root <new dir> --target <sha> [--v110 sha] [--v122 sha] [--log file]');
+assert.ok(rootArg && target, 'usage: --root <new dir> --target <sha> [--v110 sha] [--v122 sha] [--v130 sha] [--log file]');
 const root = resolve(rootArg);
 assert.ok(!existsSync(root), '--root must not exist; this script deletes nothing');
 assert.ok(!root.startsWith(resolve(process.env.HOME || '/nonexistent', '.claude')), 'root must not be inside ~/.claude');
@@ -79,8 +83,11 @@ const full = (sha) => git(repo, 'rev-parse', '--verify', sha + '^{commit}');
 const fullTarget = full(target);
 const fullV110 = full(V110);
 const fullV122 = full(V122);
+const fullV130 = full(V130);
 const manifestAt = (sha) => JSON.parse(git(repo, 'show', `${sha}:plugins/htp/.claude-plugin/plugin.json`));
 const version = (sha) => manifestAt(sha).version;
+const TV = version(fullTarget);
+assert.notEqual(TV, '1.3.0', 'target must be a release after the v1.3.0 baseline');
 
 // ---- mirror: bare clone served over smart HTTP on loopback ----
 const mirror = join(root, 'serve', 'htp-claude.git');
@@ -92,7 +99,8 @@ git(mirror, 'symbolic-ref', 'HEAD', 'refs/heads/main');
 // Throwaway tags in the MIRROR only.
 git(mirror, 'update-ref', 'refs/tags/v1.1.0', fullV110);
 git(mirror, 'update-ref', 'refs/tags/v1.2.2', fullV122);
-git(mirror, 'update-ref', 'refs/tags/v1.3.0', fullTarget);
+git(mirror, 'update-ref', 'refs/tags/v1.3.0', fullV130);
+git(mirror, 'update-ref', `refs/tags/v${TV}`, fullTarget);
 
 const server = spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve', join(root, 'serve')], { stdio: ['ignore', 'pipe', 'inherit'] });
 const port = await new Promise((ok, bad) => { server.stdout.once('data', (d) => ok(parseInt(String(d), 10))); server.once('error', bad); });
@@ -102,7 +110,7 @@ const url = `http://127.0.0.1:${port}/htp-claude.git`;
 const claudeBin = spawnSync('which', ['claude'], { encoding: 'utf8' }).stdout.trim();
 assert.ok(claudeBin, 'claude CLI not found');
 const hostVersion = execFileSync(claudeBin, ['--version'], { encoding: 'utf8' }).trim();
-out(`# host: ${hostVersion}; mirror: ${url}; target ${fullTarget}; v1.1.0 ${fullV110}; v1.2.2 ${fullV122}`);
+out(`# host: ${hostVersion}; mirror: ${url}; target ${fullTarget}; v1.1.0 ${fullV110}; v1.2.2 ${fullV122}; v1.3.0 ${fullV130}; target version ${TV}`);
 let profileN = 0;
 function profile() {
   const dir = join(root, `profile-${++profileN}`);
@@ -159,7 +167,7 @@ function lifecycle(label, baselineSha, baselineTag) {
     p.must('plugin', 'marketplace', 'update', 'htp'); p.must('plugin', 'update', 'htp@htp');
     return assertRecord(p, baselineSha);
   });
-  step(`${label}: upgrade to ${fullTarget.slice(0, 12)} (1.3.0)`, () => {
+  step(`${label}: upgrade to ${fullTarget.slice(0, 12)} (${TV})`, () => {
     setMain(fullTarget);
     p.must('plugin', 'marketplace', 'update', 'htp');
     p.must('plugin', 'update', 'htp@htp');
@@ -173,10 +181,10 @@ function lifecycle(label, baselineSha, baselineTag) {
     assert.equal(JSON.parse(readFileSync(join(rec.installPath, '.claude-plugin/plugin.json'), 'utf8')).engines['claude-code'], '>=2.1.331');
     return d;
   });
-  step(`${label}: plugin list reports 1.3.0 enabled`, () => {
+  step(`${label}: plugin list reports ${TV} enabled`, () => {
     const list = JSON.parse(p.must('plugin', 'list', '--json')).find((e) => e.id === 'htp@htp');
-    assert.ok(list && list.version === '1.3.0' && list.enabled === true, JSON.stringify(list));
-    return 'htp@htp 1.3.0 enabled';
+    assert.ok(list && list.version === TV && list.enabled === true, JSON.stringify(list));
+    return `htp@htp ${TV} enabled`;
   });
   step(`${label}: rollback to ${baselineTag} by tag (uninstall, remove marketplace, re-add at tag)`, () => {
     p.must('plugin', 'uninstall', 'htp@htp'); p.must('plugin', 'marketplace', 'remove', 'htp');
@@ -192,15 +200,16 @@ function lifecycle(label, baselineSha, baselineTag) {
     assert.equal(JSON.parse(p.must('plugin', 'list', '--json')).find((e) => e.id === 'htp@htp').enabled, true);
     return 'enabled';
   });
-  step(`${label}: roll forward again by the 1.3.0 tag`, () => {
+  step(`${label}: roll forward again by the v${TV} tag`, () => {
     p.must('plugin', 'uninstall', 'htp@htp'); p.must('plugin', 'marketplace', 'remove', 'htp');
-    p.must('plugin', 'marketplace', 'add', `${url}#v1.3.0`); p.must('plugin', 'install', 'htp@htp');
+    p.must('plugin', 'marketplace', 'add', `${url}#v${TV}`); p.must('plugin', 'install', 'htp@htp');
     return assertRecord(p, fullTarget);
   });
 }
 
-lifecycle('v1.1.0->1.3.0', fullV110, 'v1.1.0');
-lifecycle('v1.2.2->1.3.0', fullV122, 'v1.2.2');
+lifecycle(`v1.1.0->${TV}`, fullV110, 'v1.1.0');
+lifecycle(`v1.2.2->${TV}`, fullV122, 'v1.2.2');
+lifecycle(`v1.3.0->${TV}`, fullV130, 'v1.3.0');
 
 // ---- engines floor negative: a mirror-only commit whose floor exceeds the host ----
 step('engines floor above the host is refused for a git source', () => {
