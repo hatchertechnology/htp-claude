@@ -18,7 +18,7 @@ and `claude plugin install htp@htp`. Compatibility, tested versions and rollback
 
 ## Requirements
 
-Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.0.
+Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.1 (1.3.0 plus the MCP server moved to `htp-api.hatchtech.dev`).
 
 ## Connect
 

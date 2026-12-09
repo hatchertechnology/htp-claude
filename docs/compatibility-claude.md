@@ -12,7 +12,7 @@ criteria at the end of this page are met with live evidence.
 | --- | --- |
 | Claude Code tested | 2.1.331 (canonical Git marketplace lifecycle and controlled upgrade); 2.1.330 (local-directory lifecycle and validation); 2.1.325 for earlier readiness work |
 | Minimum version | **2.1.331**, declared as `engines.claude-code: ">=2.1.331"` in `plugins/htp/.claude-plugin/plugin.json`. It is the lowest version with recorded git-marketplace install, upgrade and rollback evidence. Claude Code reads `engines` and refuses a git-sourced install whose floor is above the host (rehearsed on 2.1.332 against a mirror-only commit; a local-folder source loads anyway with a note). `minClaudeCodeVersion` is **not** a host field: `claude plugin validate` reports it unknown and the host ignores it. Versions below 2.1.331 are untested, not known-bad. |
-| Plugin version | 1.3.0 (`plugins/htp/.claude-plugin/plugin.json`, matches the marketplace entry) |
+| Plugin version | 1.3.1 (`plugins/htp/.claude-plugin/plugin.json`, matches the marketplace entry) |
 | Install id | `htp@htp` (plugin `htp`, marketplace `htp`) |
 | Validation | `claude plugin validate ./plugins/htp` and `claude plugin validate .` pass |
 | Installed-package SEOsmith helper acceptance | Passed on 2.1.331: the shipped helper run from the installed plugin directory against a real adapter-v1 binary and seeded stored state produced report content, byte-exact export and terminal cancellation |
