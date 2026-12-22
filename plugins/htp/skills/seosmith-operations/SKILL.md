@@ -18,15 +18,15 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/bin/seosmith-ops.mjs" modes`. It reports three 
 
 - **Local execution** — needs an operator-installed SEOsmith binary at an absolute path in
   `SEOSMITH_BIN`. No HTP account, no network access to HTP. Available only if `local.available`
-  is true. If false, tell the user the `reason` (missing binary, unsupported adapter version,
-  timeout) and stop; do not guess a path or search the working directory.
+  is true. If false and the request needs local mode, tell the user the `reason` (missing binary,
+  unsupported adapter version, timeout) and stop; do not guess a path or search the working
+  directory. A request to scan a website saved in HTP does not need the binary: go to section 6.
 - **Configured private worker** — operator-only HTTP access on a protected network. The helper
   only reports whether `SEOSMITH_WORKER_URL` is set. This package does not drive it, and you must
   not ask for or handle its bearer token.
 - **HTP scans** — HTP scans a website saved in the signed-in account on its own scanner. Needs the
-  `request_website_scan` and `get_website_scan` tools; see section 6. The helper cannot see HTP, and
-  its `htp_orchestration` note names report-request tools, which collect provider data and do not
-  scan a website. Sections 2 to 5 are for local mode only.
+  `request_website_scan` and `get_website_scan` tools; see section 6. The helper cannot see HTP.
+  Sections 2 to 5 are for local mode only.
 
 Capability flags are authoritative. `advanced.evidence_v2`, `authorized_staging` and
 `ci_baseline` are false in adapter version 1: do not offer evidence v2, staging profiles or
@@ -107,4 +107,5 @@ scan continues by itself and must not be requested again.** Neither is a failure
 `last` is the latest ended scan: `state` `done` or `failed`, with a fixed `error` word when failed.
 When `last.report_saved` is true, read the report with `website_audit_detail`, using `last.id` as the
 `delivery_id`. A failed scan can have a saved report (for example `site_unreachable`); it is not a
-clean audit, and a `done` report can still have partial coverage.
+clean audit, and a `done` report can still have partial coverage. `site_unreachable` means no page
+answered with a 2xx status, which includes a website that only redirects.

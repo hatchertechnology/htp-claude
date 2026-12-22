@@ -201,7 +201,7 @@ Three modes are kept distinct. `node plugins/htp/bin/seosmith-ops.mjs modes` rep
 | --- | --- | --- |
 | Local execution | Supported when a trusted adapter binary is configured | Absolute `SEOSMITH_BIN` (or `--binary`) whose `operations capabilities` reports `adapter_version` 1 and all five operations. No HTP account. |
 | Configured private worker | Detected only; **not driven** by this package | Operator-only protected-network HTTP. The package never reads its token. |
-| HTP-authorized orchestration | Gated | A signed-in session with deployed `request_website_report`, `get_website_report_request`, `cancel_website_report_request`; discovered per session. |
+| HTP scans | Gated | A signed-in session with deployed `request_website_scan`, `get_website_scan`, for websites saved in the account; discovered per session. |
 
 Local operations: `prepare`, `start`, `status`, `cancel`, `report`, `export`. Start is synchronous and bounded
 (every bound explicit; 10-7200 s, 1-20000 pages); run it in the background and poll status. The helper uses
@@ -225,7 +225,8 @@ Evidence v2, authorized staging and baseline CI are advertised false by adapter 
 | Complete audit export (`website_audit_export_*_v1`) | Gated by discovery; the shared `website-management` skill carries the workflow. A missing tool is `unsupported`; `EXPORT_REQUIRED` is never a partial success. |
 | Report requests (`request_website_report`, `get_website_report_request`, `cancel_website_report_request`) | Keyed lifecycle gated by discovery; the unkeyed baseline makes no durable-identity claim. |
 | Lifecycle history and remediation work queue (profile 1.4.0 reads) | Gated by discovery and per-read rollout flags; read-only; `lifecycle-remediation` skill |
-| Forms, orchestration, browser or AI workflows | Unsupported until backend releases ship them |
+| HTP scan request and status (`request_website_scan`, `get_website_scan`) | Gated by discovery; `seosmith-operations` skill; no live scan accepted through a Claude session |
+| Forms, browser or AI workflows | Unsupported until backend releases ship them |
 
 ## Release criteria for closing htp-claude #1
 
