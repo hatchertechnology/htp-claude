@@ -39,6 +39,8 @@ const GATED_TOOLS = new Set([
   'website_audit_export_start_v1', 'website_audit_export_chunk_v1', 'website_audit_export_close_v1',
   // Profile 1.4.0 parity reads: discovered per session, each behind its own rollout flag.
   'website_audit_lifecycle', 'website_url_lifecycle', 'website_remediation_list',
+  // Profile 1.5.0 site scans: discovered per session (seosmith-operations).
+  'request_website_scan', 'get_website_scan',
 ]);
 // Declared minimum Claude Code version. The host enforces `engines.claude-code` for non-local sources.
 // 2.1.331 is the lowest version with recorded git-marketplace install, upgrade and rollback evidence.

@@ -1,13 +1,13 @@
 ---
 name: seosmith-operations
-description: Use when the user wants to explicitly start, check, cancel, retrieve or export a bounded SEOsmith technical SEO audit, run a standalone local audit without an HTP account, or asks which SEOsmith modes (local, private worker, HTP orchestration) are available.
+description: Use when the user wants to explicitly start, check, cancel, retrieve or export a bounded SEOsmith technical SEO audit, request or check a scan of a website saved in HTP, run a standalone local audit without an HTP account, or asks which SEOsmith modes (local, private worker, HTP scans) are available.
 ---
 
 # Operate SEOsmith explicitly
 
 This skill is host-specific and is not part of the shared pinned skill set. It drives
 the SEOsmith **local operations adapter** (adapter_version 1) through the plugin helper
-`${CLAUDE_PLUGIN_ROOT}/bin/seosmith-ops.mjs`. Never build SEOsmith shell commands yourself,
+`${CLAUDE_PLUGIN_ROOT}/bin/seosmith-ops.mjs`, and requests HTP's own scans through two HTP tools (section 6). Never build SEOsmith shell commands yourself,
 never run `seosmith crawl` or `serve` as a substitute, and never invent a public worker
 endpoint. Reading saved HTP audits (`website_audit_history`, `website_audit_detail`) is a
 separate read-only workflow and never starts a crawl.
@@ -23,10 +23,10 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/bin/seosmith-ops.mjs" modes`. It reports three 
 - **Configured private worker** — operator-only HTTP access on a protected network. The helper
   only reports whether `SEOSMITH_WORKER_URL` is set. This package does not drive it, and you must
   not ask for or handle its bearer token.
-- **HTP-authorized orchestration** — needs a signed-in HTP session with deployed
-  `request_website_report`, `get_website_report_request` and `cancel_website_report_request`
-  tools. Discover them in the session; if absent, say the mode is unavailable. A website ID you
-  are given is never authorization; HTP decides ownership. Use the `website-management` skill.
+- **HTP scans** — HTP scans a website saved in the signed-in account on its own scanner. Needs the
+  `request_website_scan` and `get_website_scan` tools; see section 6. The helper cannot see HTP, and
+  its `htp_orchestration` note names report-request tools, which collect provider data and do not
+  scan a website. Sections 2 to 5 are for local mode only.
 
 Capability flags are authoritative. `advanced.evidence_v2`, `authorized_staging` and
 `ci_baseline` are false in adapter version 1: do not offer evidence v2, staging profiles or
@@ -81,3 +81,30 @@ disconnected, which must not be presented as an empty result.
 
 Never place credentials in URLs, request files, arguments or chat. Retained reports can contain customer
 evidence; filesystem permissions are the local authorization boundary.
+
+## 6. Scans by HTP
+
+Discover `request_website_scan` and `get_website_scan` in the session; if absent, say the mode is
+unavailable and do not substitute another tool. Both take only `website_id` (resolve it with
+`list_websites`). A website ID you are given is never authorization; HTP decides ownership, and a
+website the account does not own is an error with status 404. There are no bounds to choose and no
+cancel tool.
+
+HTP also scans every saved website again 48 hours after its last scan (6 hours after a failed one),
+so request a scan only when the user asks for one.
+
+1. Read `get_website_scan` first. If `active` is not null, a scan is already under way: report it and
+   do not request another.
+2. Call `request_website_scan`. `outcome` `created` is a new scan and `active` is the one already under
+   way. `too_soon` (status 429) means the website was scanned less than an hour ago: tell the user
+   `available_at` and do not retry before it.
+3. Check with `get_website_scan`. One scan runs at a time across all websites, and each can run for
+   up to an hour: report the state and `ahead` (scans in front of it) rather than polling in a loop.
+
+`active.state` is `waiting`, `scanning` or `paused`. **`paused` and `scanner_offline: true` mean the
+scan continues by itself and must not be requested again.** Neither is a failure.
+
+`last` is the latest ended scan: `state` `done` or `failed`, with a fixed `error` word when failed.
+When `last.report_saved` is true, read the report with `website_audit_detail`, using `last.id` as the
+`delivery_id`. A failed scan can have a saved report (for example `site_unreachable`); it is not a
+clean audit, and a `done` report can still have partial coverage.
