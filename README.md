@@ -18,14 +18,14 @@ and `claude plugin install htp@htp`. Compatibility, tested versions and rollback
 
 ## Requirements
 
-Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.1 (1.3.0 plus the MCP server moved to `htp-api.hatchtech.dev`).
+Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.2 (1.3.1 plus a registered sign-in client for the MCP server).
 
 ## Connect
 
 The plugin registers the `htp` MCP server
 (`https://htp-api.hatchtech.dev/mcp/secured`). Run `/mcp`, select
 `plugin:htp:htp`, and complete the browser OAuth sign-in. No credentials are
-stored in the plugin.
+stored in the plugin. Sign-in uses a registered public client and a local callback on port 47823.
 
 ## Skills
 
