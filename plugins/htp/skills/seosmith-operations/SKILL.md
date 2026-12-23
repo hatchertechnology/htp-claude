@@ -93,11 +93,12 @@ cancel tool.
 HTP also scans every saved website again 48 hours after its last scan (6 hours after a failed one),
 so request a scan only when the user asks for one.
 
-1. Read `get_website_scan` first. If `active` is not null, a scan is already under way: report it and
-   do not request another.
-2. Call `request_website_scan`. `outcome` `created` is a new scan and `active` is the one already under
-   way. `too_soon` (status 429) means the website was scanned less than an hour ago: tell the user
-   `available_at` and do not retry before it.
+1. Read `get_website_scan` first. If the user asked only for the status, report `active` and `last` and
+   stop here, also when `active` is null: a question about the status is never a request for a scan.
+   If `active` is not null, a scan is already under way: report it and do not request another.
+2. If the user asked for a scan, call `request_website_scan`. `outcome` `created` is a new scan and
+   `active` is the one already under way; `scan.active` holds its `id`. `too_soon` (status 429) means the
+   website was scanned less than an hour ago: tell the user `available_at` and do not retry before it.
 3. Check with `get_website_scan`. One scan runs at a time across all websites, and each can run for
    up to an hour: report the state and `ahead` (scans in front of it) rather than polling in a loop.
 
@@ -105,7 +106,15 @@ so request a scan only when the user asks for one.
 scan continues by itself and must not be requested again.** Neither is a failure.
 
 `last` is the latest ended scan: `state` `done` or `failed`, with a fixed `error` word when failed.
+It can be older than the scan just requested. While `active` is set, never present `last` as the result
+of the new request. When `active` is null again, compare: `last` is the requested scan only if
+`last.id` is the `id` from the request. If you no longer have that `id`, a `last.finished_at` before the
+time of the request means an earlier scan. Always give the time of the scan you report.
+
 When `last.report_saved` is true, read the report with `website_audit_detail`, using `last.id` as the
-`delivery_id`. A failed scan can have a saved report (for example `site_unreachable`); it is not a
+`delivery_id`. If that returns `EXPORT_REQUIRED`, follow the
+[complete audit export workflow](../website-management/SKILL.md#complete-audit-export-contract-120-activation-gated).
+If export is unavailable, say that the full report could not be read; that is a coverage limitation,
+not a clean audit. A failed scan can have a saved report (for example `site_unreachable`); it is not a
 clean audit, and a `done` report can still have partial coverage. `site_unreachable` means no page
 answered with a 2xx status, which includes a website that only redirects.
