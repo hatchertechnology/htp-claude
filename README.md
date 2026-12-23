@@ -18,7 +18,7 @@ and `claude plugin install htp@htp`. Compatibility, tested versions and rollback
 
 ## Requirements
 
-Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.2 (1.3.1 plus a registered sign-in client for the MCP server).
+Claude Code 2.1.331 or newer (`engines.claude-code` in the plugin manifest). Release 1.3.3 (1.3.2 plus website scan request and status in the `seosmith-operations` skill).
 
 ## Connect
 
