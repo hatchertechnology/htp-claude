@@ -102,8 +102,10 @@ so request a scan only when the user asks for one.
 3. Check with `get_website_scan`. One scan runs at a time across all websites, and each can run for
    up to an hour: report the state and `ahead` (scans in front of it) rather than polling in a loop.
 
-`active.state` is `waiting`, `scanning` or `paused`. **`paused` and `scanner_offline: true` mean the
-scan continues by itself and must not be requested again.** Neither is a failure.
+`active.state` is `waiting`, `scanning` or `paused`. **While `active` is not null, `paused` and
+`scanner_offline: true` mean that scan continues by itself when the scanner is back and must not be
+requested again.** Neither is a failure. When `active` is null, there is no scan to continue:
+`scanner_offline: true` then says only that no scanner is at work.
 
 `last` is the latest ended scan: `state` `done` or `failed`, with a fixed `error` word when failed.
 It can be older than the scan just requested. While `active` is set, never present `last` as the result
@@ -116,5 +118,6 @@ When `last.report_saved` is true, read the report with `website_audit_detail`, u
 [complete audit export workflow](../website-management/SKILL.md#complete-audit-export-contract-120-activation-gated).
 If export is unavailable, say that the full report could not be read; that is a coverage limitation,
 not a clean audit. A failed scan can have a saved report (for example `site_unreachable`); it is not a
-clean audit, and a `done` report can still have partial coverage. `site_unreachable` means no page
-answered with a 2xx status, which includes a website that only redirects.
+clean audit, and a `done` report can still have partial coverage. `site_unreachable` means that
+the report's outcome is `failed` (for example, `robots.txt` was unavailable), or that no page answered
+with a 2xx status, which includes a website that only redirects.
