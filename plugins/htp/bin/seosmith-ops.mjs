@@ -141,7 +141,7 @@ export async function modes(env = process.env) {
     },
     htp_orchestration: {
       detectable_by_helper: false,
-      note: 'Requires an authenticated HTP session with deployed report-request tools (request_website_report, get_website_report_request, cancel_website_report_request). Discover them in the session; do not assume.',
+      note: 'HTP scans websites saved in the signed-in account. Requires an authenticated HTP session with the deployed scan tools (request_website_scan, get_website_scan). Discover them in the session; do not assume.',
     },
   };
   try {

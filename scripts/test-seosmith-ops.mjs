@@ -250,6 +250,8 @@ test('modes distinguishes local, private worker and HTP orchestration and explai
   assert.equal(none.local.reason, 'missing_binary');
   assert.equal(none.private_worker.configured, false);
   assert.equal(none.htp_orchestration.detectable_by_helper, false);
+  assert.match(none.htp_orchestration.note, /request_website_scan, get_website_scan/);
+  assert.doesNotMatch(none.htp_orchestration.note, /website_report/);
   const f = fixture();
   const m = await ops.modes({ SEOSMITH_BIN: f.bin, SEOSMITH_WORKER_URL: 'https://worker.internal' });
   assert.equal(m.local.available, true);

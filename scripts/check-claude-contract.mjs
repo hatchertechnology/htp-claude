@@ -39,6 +39,8 @@ const GATED_TOOLS = new Set([
   'website_audit_export_start_v1', 'website_audit_export_chunk_v1', 'website_audit_export_close_v1',
   // Profile 1.4.0 parity reads: discovered per session, each behind its own rollout flag.
   'website_audit_lifecycle', 'website_url_lifecycle', 'website_remediation_list',
+  // Profile 1.5.0 site scans: discovered per session (seosmith-operations).
+  'request_website_scan', 'get_website_scan',
 ]);
 // Declared minimum Claude Code version. The host enforces `engines.claude-code` for non-local sources.
 // 2.1.331 is the lowest version with recorded git-marketplace install, upgrade and rollback evidence.
@@ -74,7 +76,7 @@ if (marketplace && manifest) {
   const engine = manifest.engines && manifest.engines['claude-code'];
   if (engine !== `>=${MIN_CLAUDE_CODE}`) fail(`plugin.json engines.claude-code must be ">=${MIN_CLAUDE_CODE}", found ${JSON.stringify(engine)}`);
   if (manifest.minClaudeCodeVersion !== undefined) fail('plugin.json must not use the unknown field minClaudeCodeVersion; the host ignores it');
-  if (manifest.version !== '1.3.1') fail(`plugin.json version must be 1.3.1 for this release, found ${manifest.version}`);
+  if (manifest.version !== '1.3.3') fail(`plugin.json version must be 1.3.3 for this release, found ${manifest.version}`);
   if (manifest.skills !== undefined) notes.push('plugin.json sets "skills"; default scan adds to it');
 }
 
